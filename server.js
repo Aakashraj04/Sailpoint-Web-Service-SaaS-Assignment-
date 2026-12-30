@@ -11,7 +11,7 @@ app.use(express.static('public'));
 
 const API_KEY = process.env.API_KEY;
 
-// API authentication
+// API authentication for SailPoint
 const authenticateAPI = (req, res, next) => {
     const apiKey = req.headers['x-api-key'];
 
@@ -24,8 +24,6 @@ const authenticateAPI = (req, res, next) => {
     next();
 };
 
-app.use('/api', authenticateAPI);
-
 // WELCOME API
 app.get('/', (req, res) => {
     res.status(200).json({
@@ -35,8 +33,11 @@ app.get('/', (req, res) => {
     });
 });
 
+// EMPLOYEE ROUTER
+const usersRouter = express.Router();
+
 // GET ALL EMPLOYEES
-app.get('/api/users', async (req, res) => {
+usersRouter.get('/users', async (req, res) => {
     try {
         const result = await pool.query(
             'SELECT * FROM employees ORDER BY id'
@@ -51,7 +52,7 @@ app.get('/api/users', async (req, res) => {
 });
 
 // GET EMPLOYEE BY EMPLOYEE ID
-app.get('/api/users/:employeeId', async (req, res) => {
+usersRouter.get('/users/:employeeId', async (req, res) => {
     try {
         const result = await pool.query(
             'SELECT * FROM employees WHERE "employeeId" = $1',
@@ -73,7 +74,7 @@ app.get('/api/users/:employeeId', async (req, res) => {
 });
 
 // CREATE EMPLOYEE
-app.post('/api/users', async (req, res) => {
+usersRouter.post('/users', async (req, res) => {
     const {
         employeeId, username, firstname, lastname,
         preferredName, email, company, location,
@@ -121,7 +122,7 @@ app.post('/api/users', async (req, res) => {
 });
 
 // UPDATE EMPLOYEE
-app.put('/api/users/:employeeId', async (req, res) => {
+usersRouter.put('/users/:employeeId', async (req, res) => {
     const employeeId = req.params.employeeId;
 
     const fields = [
@@ -199,7 +200,7 @@ app.put('/api/users/:employeeId', async (req, res) => {
 });
 
 // DELETE EMPLOYEE
-app.delete('/api/users/:employeeId', async (req, res) => {
+usersRouter.delete('/users/:employeeId', async (req, res) => {
     try {
         const result = await pool.query(
             'DELETE FROM employees WHERE "employeeId" = $1 RETURNING *',
@@ -223,7 +224,7 @@ app.delete('/api/users/:employeeId', async (req, res) => {
 });
 
 // ENABLE / DISABLE EMPLOYEE
-app.patch('/api/users/:employeeId/status', async (req, res) => {
+usersRouter.patch('/users/:employeeId/status', async (req, res) => {
     const { status } = req.body;
 
     if (!['active', 'inactive'].includes(status)) {
@@ -256,6 +257,12 @@ app.patch('/api/users/:employeeId/status', async (req, res) => {
         res.status(500).json({ message: 'Database error' });
     }
 });
+
+// PROTECTED ROUTES - SAILPOINT
+app.use('/api', authenticateAPI, usersRouter);
+
+// PUBLIC ROUTES - DASHBOARD
+app.use('/dashboard-api', usersRouter);
 
 // START SERVER
 const PORT = process.env.PORT || 3000;

@@ -401,56 +401,44 @@
 </div>
 
 <script>
-    const API_BASE = '/api/users';
+    const API_BASE = '/dashboard-api/users';
 
     let employees = [];
     let editingEmployeeId = null;
 
-    // API key is entered at runtime and kept only in this page's memory.
-    let apiKey = sessionStorage.getItem('employeeApiKey') || '';
-
     async function apiRequest(url, options = {}) {
-        const response = await fetch(url, {
-            ...options,
-            headers: {
-                'Content-Type': 'application/json',
-                'x-api-key': apiKey,
-                ...options.headers
-            }
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.message || 'Request failed');
+    const response = await fetch(url, {
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...options.headers
         }
+    });
 
-        return data;
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.message || 'Request failed');
     }
+
+    return data;
+}
 
     async function loadEmployees() {
-        if (!apiKey) {
-            apiKey = prompt('Enter your API key from the .env file:') || '';
+    try {
+        employees = await apiRequest(API_BASE);
 
-            if (!apiKey) {
-                showMessage('API key is required to load employees.', 'error');
-                return;
-            }
+        renderEmployees();
 
-            sessionStorage.setItem('employeeApiKey', apiKey);
-        }
+        showMessage(
+            'Employee records loaded successfully.',
+            'success'
+        );
 
-        try {
-            employees = await apiRequest(API_BASE);
-            renderEmployees();
-            showMessage('Employee records loaded successfully.', 'success');
-
-        } catch (error) {
-            sessionStorage.removeItem('employeeApiKey');
-            apiKey = '';
-            showMessage(error.message, 'error');
-        }
+    } catch (error) {
+        showMessage(error.message, 'error');
     }
+}
 
     function renderEmployees() {
         const table = document.getElementById('employeeTable');
