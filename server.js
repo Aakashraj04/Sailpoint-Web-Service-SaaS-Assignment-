@@ -257,7 +257,22 @@ usersRouter.patch('/users/:employeeId/status', async (req, res) => {
         res.status(500).json({ message: 'Database error' });
     }
 });
+// GET ALL ENTITLEMENTS
+usersRouter.get('/entitlements', async (req, res) => {
+    try {
+        const result = await pool.query(
+            'SELECT id, name, description FROM public.entitlements ORDER BY id'
+        );
 
+        res.status(200).json(result.rows);
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            message: 'Database error'
+        });
+    }
+});
 // PROTECTED ROUTES - SAILPOINT
 app.use('/api', authenticateAPI, usersRouter);
 
